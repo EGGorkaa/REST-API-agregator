@@ -1,7 +1,18 @@
+# Maven
 target/
+
+# IDE
 .idea/
 .vscode/
 *.iml
+
+# Java
 *.class
-data/
+
+# Логи
 *.log
+
+# Результаты работы агрегатора
+data/
+*.json
+*.csv
