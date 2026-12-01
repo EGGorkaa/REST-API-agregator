@@ -1,10 +1,10 @@
 package ru.kursach.aggregator.core.source.weather;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import ru.kursach.aggregator.core.http.ApiException;
 import ru.kursach.aggregator.core.model.DataRecord;
+import ru.kursach.aggregator.core.source.JsonSupport;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -20,12 +20,7 @@ public class WeatherMapper {
 
     public List<DataRecord> map(String json, Map<String, String> requestParams,
                                 String title, Instant fetchedAt) {
-        JsonNode root;
-        try {
-            root = objectMapper.readTree(json);
-        } catch (JsonProcessingException e) {
-            throw new ApiException("Invalid JSON from weather API", e);
-        }
+        JsonNode root = JsonSupport.parse(objectMapper, json, "weather");
 
         JsonNode current = root.path("current");
         if (!current.isObject()) {
@@ -38,20 +33,14 @@ public class WeatherMapper {
         String unit = units.path("temperature_2m").asText(null);
 
         Map<String, String> details = new LinkedHashMap<>();
-        putIfPresent(details, "observedAt", current.path("time"));
-        putIfPresent(details, "windSpeed", current.path("wind_speed_10m"));
-        putIfPresent(details, "windSpeedUnit", units.path("wind_speed_10m"));
-        putIfPresent(details, "humidity", current.path("relative_humidity_2m"));
-        putIfPresent(details, "humidityUnit", units.path("relative_humidity_2m"));
-        putIfPresent(details, "timezone", root.path("timezone"));
-        putIfPresent(details, "elevation", root.path("elevation"));
+        JsonSupport.putIfPresent(details, "observedAt", current.path("time"));
+        JsonSupport.putIfPresent(details, "windSpeed", current.path("wind_speed_10m"));
+        JsonSupport.putIfPresent(details, "windSpeedUnit", units.path("wind_speed_10m"));
+        JsonSupport.putIfPresent(details, "humidity", current.path("relative_humidity_2m"));
+        JsonSupport.putIfPresent(details, "humidityUnit", units.path("relative_humidity_2m"));
+        JsonSupport.putIfPresent(details, "timezone", root.path("timezone"));
+        JsonSupport.putIfPresent(details, "elevation", root.path("elevation"));
 
         return List.of(new DataRecord("weather", requestParams, fetchedAt, title, value, unit, details));
-    }
-
-    private static void putIfPresent(Map<String, String> map, String key, JsonNode node) {
-        if (!node.isMissingNode() && !node.isNull()) {
-            map.put(key, node.asText());
-        }
     }
 }
