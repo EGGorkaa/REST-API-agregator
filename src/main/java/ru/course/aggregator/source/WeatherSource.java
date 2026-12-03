@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import ru.course.aggregator.http.ApiHttpClient;
 import ru.course.aggregator.model.AggregatedRecord;
 
+import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -28,10 +29,12 @@ public class WeatherSource implements DataSource {
     }
 
     @Override
-    public List<AggregatedRecord> fetch(Map<String, String> o) throws Exception {
+    public List<AggregatedRecord> fetch(
+            Map<String, String> options
+    ) throws IOException, InterruptedException {
 
-        String lat = o.getOrDefault("latitude", "55.75");
-        String lon = o.getOrDefault("longitude", "37.61");
+        String lat = options.getOrDefault("latitude", "55.75");
+        String lon = options.getOrDefault("longitude", "37.61");
 
         String url = "https://api.open-meteo.com/v1/forecast?latitude="
                 + enc(lat)
@@ -40,22 +43,22 @@ public class WeatherSource implements DataSource {
                 + "&current=temperature_2m,wind_speed_10m&timezone=auto";
 
         JsonNode root = mapper.readTree(http.get(url));
-        JsonNode cur = root.path("current");
+        JsonNode current = root.path("current");
 
-        if (cur.isMissingNode() || cur.isNull()) {
-            throw new IllegalStateException(
+        if (current.isMissingNode() || current.isNull()) {
+            throw new ApiDataException(
                     "В ответе Open-Meteo нет current"
             );
         }
 
-        String wind = cur.path("wind_speed_10m").asText();
+        String wind = current.path("wind_speed_10m").asText();
 
         return List.of(
                 new AggregatedRecord(
                         name(),
                         "current-" + lat + "-" + lon,
                         "Текущая погода",
-                        cur.path("temperature_2m").asText(),
+                        current.path("temperature_2m").asText(),
                         root.path("current_units")
                                 .path("temperature_2m")
                                 .asText("°C"),
@@ -68,13 +71,13 @@ public class WeatherSource implements DataSource {
                                 "latitude", lat,
                                 "longitude", lon,
                                 "windSpeed", wind,
-                                "apiTime", cur.path("time").asText("")
+                                "apiTime", current.path("time").asText("")
                         )
                 )
         );
     }
 
-    private String enc(String s) {
-        return URLEncoder.encode(s, StandardCharsets.UTF_8);
+    private String enc(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 }

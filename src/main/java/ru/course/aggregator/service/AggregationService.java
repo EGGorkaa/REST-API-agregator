@@ -4,6 +4,7 @@ import ru.course.aggregator.model.AggregatedRecord;
 import ru.course.aggregator.source.DataSource;
 import ru.course.aggregator.storage.Storage;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +32,7 @@ public class AggregationService {
             String mode,
             Path file,
             Map<String, String> options
-    ) throws Exception {
+    ) throws IOException, InterruptedException {
 
         List<AggregatedRecord> all = new ArrayList<>();
         List<String> errors = new ArrayList<>();
@@ -49,15 +50,15 @@ public class AggregationService {
             }
 
             try {
-                List<AggregatedRecord> got = source.fetch(options);
-                all.addAll(got);
+                List<AggregatedRecord> records = source.fetch(options);
+                all.addAll(records);
 
                 System.out.println(
                         "Источник " + source.name()
-                                + ": получено записей — " + got.size()
+                                + ": получено записей — " + records.size()
                 );
 
-            } catch (Exception e) {
+            } catch (IOException e) {
                 errors.add(source.name() + ": " + e.getMessage());
 
                 System.err.println(
@@ -71,7 +72,7 @@ public class AggregationService {
             storage(format).write(
                     file,
                     all,
-                    mode.equalsIgnoreCase("append")
+                    "append".equalsIgnoreCase(mode)
             );
 
             System.out.println(
@@ -81,8 +82,9 @@ public class AggregationService {
         }
 
         if (all.isEmpty() && !errors.isEmpty()) {
-            throw new IllegalStateException(
-                    String.join(" | ", errors)
+            throw new IOException(
+                    "Не удалось получить данные: "
+                            + String.join(" | ", errors)
             );
         }
 
@@ -96,18 +98,18 @@ public class AggregationService {
     public List<AggregatedRecord> read(
             String format,
             Path file
-    ) throws Exception {
+    ) throws IOException {
 
         return storage(format).read(file);
     }
 
-    private Storage storage(String f) {
+    private Storage storage(String format) {
 
-        return switch (f.toLowerCase()) {
+        return switch (format.toLowerCase()) {
             case "json" -> json;
             case "csv" -> csv;
             default -> throw new IllegalArgumentException(
-                    "Формат: json или csv"
+                    "Формат должен быть json или csv"
             );
         };
     }

@@ -2,6 +2,7 @@ package ru.course.aggregator.storage;
 
 import ru.course.aggregator.model.AggregatedRecord;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,7 +24,7 @@ public class CsvStorage implements Storage {
             Path file,
             List<AggregatedRecord> records,
             boolean append
-    ) throws Exception {
+    ) throws IOException {
 
         Path parent = file.toAbsolutePath().getParent();
 
@@ -74,7 +75,7 @@ public class CsvStorage implements Storage {
     }
 
     @Override
-    public List<AggregatedRecord> read(Path file) throws Exception {
+    public List<AggregatedRecord> read(Path file) throws IOException {
 
         List<String> lines = Files.readAllLines(
                 file,

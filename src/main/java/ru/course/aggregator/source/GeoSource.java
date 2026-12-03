@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import ru.course.aggregator.http.ApiHttpClient;
 import ru.course.aggregator.model.AggregatedRecord;
 
+import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -30,9 +31,11 @@ public class GeoSource implements DataSource {
     }
 
     @Override
-    public List<AggregatedRecord> fetch(Map<String, String> o) throws Exception {
+    public List<AggregatedRecord> fetch(
+            Map<String, String> options
+    ) throws IOException, InterruptedException {
 
-        String query = o.getOrDefault("query", "Berlin");
+        String query = options.getOrDefault("query", "Berlin");
 
         String url = "https://nominatim.openstreetmap.org/search?q="
                 + URLEncoder.encode(query, StandardCharsets.UTF_8)
@@ -41,42 +44,42 @@ public class GeoSource implements DataSource {
         JsonNode root = mapper.readTree(http.get(url));
 
         if (!root.isArray()) {
-            throw new IllegalStateException(
+            throw new ApiDataException(
                     "Некорректный ответ Nominatim"
             );
         }
 
-        List<AggregatedRecord> out = new ArrayList<>();
+        List<AggregatedRecord> records = new ArrayList<>();
 
-        for (JsonNode p : root) {
+        for (JsonNode place : root) {
 
-            String lat = p.path("lat").asText("");
-            String lon = p.path("lon").asText("");
+            String lat = place.path("lat").asText("");
+            String lon = place.path("lon").asText("");
 
-            Map<String, String> meta = new LinkedHashMap<>();
+            Map<String, String> metadata = new LinkedHashMap<>();
 
-            meta.put("latitude", lat);
-            meta.put("longitude", lon);
-            meta.put("type", p.path("type").asText(""));
+            metadata.put("latitude", lat);
+            metadata.put("longitude", lon);
+            metadata.put("type", place.path("type").asText(""));
 
-            out.add(new AggregatedRecord(
+            records.add(new AggregatedRecord(
                     name(),
-                    p.path("place_id").asText(),
-                    p.path("display_name").asText("Место"),
+                    place.path("place_id").asText(),
+                    place.path("display_name").asText("Место"),
                     lat + ", " + lon,
                     "coordinates",
                     "Результат геопоиска",
                     Instant.now(),
-                    meta
+                    metadata
             ));
         }
 
-        if (out.isEmpty()) {
-            throw new IllegalStateException(
+        if (records.isEmpty()) {
+            throw new ApiDataException(
                     "Nominatim не нашёл: " + query
             );
         }
 
-        return out;
+        return records;
     }
 }

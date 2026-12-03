@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import ru.course.aggregator.http.ApiHttpClient;
 import ru.course.aggregator.model.AggregatedRecord;
 
+import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -29,10 +30,12 @@ public class CryptoSource implements DataSource {
     }
 
     @Override
-    public List<AggregatedRecord> fetch(Map<String, String> o) throws Exception {
+    public List<AggregatedRecord> fetch(
+            Map<String, String> options
+    ) throws IOException, InterruptedException {
 
-        String coins = o.getOrDefault("coins", "bitcoin,ethereum");
-        String currency = o.getOrDefault("currency", "usd").toLowerCase();
+        String coins = options.getOrDefault("coins", "bitcoin,ethereum");
+        String currency = options.getOrDefault("currency", "usd").toLowerCase();
 
         String url = "https://api.coingecko.com/api/v3/simple/price?ids="
                 + URLEncoder.encode(coins, StandardCharsets.UTF_8)
@@ -41,21 +44,21 @@ public class CryptoSource implements DataSource {
 
         JsonNode root = mapper.readTree(http.get(url));
 
-        List<AggregatedRecord> out = new ArrayList<>();
+        List<AggregatedRecord> records = new ArrayList<>();
 
         var fields = root.fields();
 
         while (fields.hasNext()) {
 
-            var e = fields.next();
-            JsonNode price = e.getValue().path(currency);
+            var entry = fields.next();
+            JsonNode price = entry.getValue().path(currency);
 
             if (!price.isMissingNode() && !price.isNull()) {
 
-                out.add(new AggregatedRecord(
+                records.add(new AggregatedRecord(
                         name(),
-                        e.getKey(),
-                        e.getKey(),
+                        entry.getKey(),
+                        entry.getKey(),
                         price.asText(),
                         currency.toUpperCase(),
                         "Текущая цена криптовалюты",
@@ -65,12 +68,12 @@ public class CryptoSource implements DataSource {
             }
         }
 
-        if (out.isEmpty()) {
-            throw new IllegalStateException(
+        if (records.isEmpty()) {
+            throw new ApiDataException(
                     "CoinGecko не вернул цены; проверьте coins/currency"
             );
         }
 
-        return out;
+        return records;
     }
 }

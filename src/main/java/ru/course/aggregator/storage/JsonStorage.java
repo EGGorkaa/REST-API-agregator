@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import ru.course.aggregator.model.AggregatedRecord;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ public class JsonStorage implements Storage {
             Path file,
             List<AggregatedRecord> records,
             boolean append
-    ) throws Exception {
+    ) throws IOException {
 
         List<AggregatedRecord> all = new ArrayList<>();
 
@@ -48,7 +49,7 @@ public class JsonStorage implements Storage {
     }
 
     @Override
-    public List<AggregatedRecord> read(Path file) throws Exception {
+    public List<AggregatedRecord> read(Path file) throws IOException {
 
         if (!Files.exists(file) || Files.size(file) == 0) {
             return new ArrayList<>();
