@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class AggregationService {
@@ -82,7 +83,7 @@ public class AggregationService {
         }
 
         if (all.isEmpty() && !errors.isEmpty()) {
-            throw new IOException(
+            throw new AggregationException(
                     "Не удалось получить данные: "
                             + String.join(" | ", errors)
             );
@@ -103,12 +104,12 @@ public class AggregationService {
         return storage(format).read(file);
     }
 
-    private Storage storage(String format) {
+    private Storage storage(String format) throws AggregationException {
 
-        return switch (format.toLowerCase()) {
+        return switch (format.toLowerCase(Locale.ROOT)) {
             case "json" -> json;
             case "csv" -> csv;
-            default -> throw new IllegalArgumentException(
+            default -> throw new AggregationException(
                     "Формат должен быть json или csv"
             );
         };

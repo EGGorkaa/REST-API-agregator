@@ -33,7 +33,7 @@ public class CliApplication {
         String command = args[0].toLowerCase(Locale.ROOT);
 
         if (!command.equals("fetch") && !command.equals("read")) {
-            throw new IllegalArgumentException(
+            throw new CliException(
                     "Неизвестная команда: " + command
                             + ". Доступные команды: fetch, read"
             );
@@ -47,7 +47,7 @@ public class CliApplication {
                 .toLowerCase(Locale.ROOT);
 
         if (!format.equals("json") && !format.equals("csv")) {
-            throw new IllegalArgumentException(
+            throw new CliException(
                     "Неверный формат файла: " + format
                             + ". Допустимые форматы: json, csv"
             );
@@ -78,7 +78,7 @@ public class CliApplication {
                 .toList();
 
         if (apis.isEmpty() || apis.stream().anyMatch(String::isBlank)) {
-            throw new IllegalArgumentException(
+            throw new CliException(
                     "Список API пуст или содержит пустое название"
             );
         }
@@ -89,7 +89,7 @@ public class CliApplication {
         ).toLowerCase(Locale.ROOT);
 
         if (!mode.equals("create") && !mode.equals("append")) {
-            throw new IllegalArgumentException(
+            throw new CliException(
                     "Неверный режим: " + mode
                             + ". Допустимые режимы: create, append"
             );
@@ -111,7 +111,7 @@ public class CliApplication {
         if (api != null) {
 
             if (api.isBlank()) {
-                throw new IllegalArgumentException(
+                throw new CliException(
                         "Параметр --api не должен быть пустым"
                 );
             }
@@ -145,13 +145,13 @@ public class CliApplication {
             String key = args[i];
 
             if (!key.startsWith("--") || key.length() == 2) {
-                throw new IllegalArgumentException(
+                throw new CliException(
                         "Ожидался параметр вида --название: " + key
                 );
             }
 
             if (i + 1 >= args.length || args[i + 1].startsWith("--")) {
-                throw new IllegalArgumentException(
+                throw new CliException(
                         "Не указано значение параметра " + key
                 );
             }
@@ -160,7 +160,7 @@ public class CliApplication {
                     .toLowerCase(Locale.ROOT);
 
             if (parameters.containsKey(parameterName)) {
-                throw new IllegalArgumentException(
+                throw new CliException(
                         "Параметр указан несколько раз: " + key
                 );
             }
@@ -200,7 +200,7 @@ public class CliApplication {
 
         for (String parameter : parameters.keySet()) {
             if (!allowedOptions.contains(parameter)) {
-                throw new IllegalArgumentException(
+                throw new CliException(
                         "Неизвестный параметр: --" + parameter
                 );
             }
@@ -215,7 +215,7 @@ public class CliApplication {
         String value = parameters.get(key);
 
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(
+            throw new CliException(
                     "Необходимо указать параметр --" + key
             );
         }
